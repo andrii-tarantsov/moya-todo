@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
                 JSONArray row=data.getJSONArray(i);
                 tasks.add(new Task(row.getString(0),row.getBoolean(1)));
             }
-        }catch(JSONException e){toast("Не удалось прочитать список");}
+        }catch(JSONException e){toast("Could not load tasks");}
         LinearLayout root=box(true);
         root.setBackgroundColor(BG);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
@@ -71,9 +71,9 @@ public class MainActivity extends Activity {
         LinearLayout page=box(true);
         scroll.addView(page);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         gap(page,10);
-        String date=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru")).format(new Date());
-        page.addView(label(date.toUpperCase(new Locale("ru")),12,VIOLET,true));
-        gap(page,4);page.addView(label("Мои дела",35,INK,true));gap(page,20);
+        String date=new SimpleDateFormat("EEEE, MMMM d",Locale.US).format(new Date());
+        page.addView(label(date.toUpperCase(Locale.US),12,VIOLET,true));
+        gap(page,4);page.addView(label("My Tasks",35,INK,true));gap(page,20);
         LinearLayout card=box(true),top=box(false);
         card.setBackground(shape(VIOLET,26));card.setPadding(dp(20),dp(21),dp(20),dp(22));
         headline=label("",20,WHITE,true);count=label("",16,LIME,true);
@@ -93,16 +93,16 @@ public class MainActivity extends Activity {
                 c.drawArc(15,13,33,31,0,180,false,p);c.drawLine(24,31,24,36,p);
             }
         };
-        mic.setBackground(shape(0xffefebff,18));mic.setContentDescription("Продиктовать задачу");
+        mic.setBackground(shape(0xffefebff,18));mic.setContentDescription("Dictate a task");
         mic.setOnClickListener(v->voice());bar.addView(mic,dp(48),dp(48));
-        input=new EditText(this);input.setHint("Новое дело");input.setTextColor(INK);
+        input=new EditText(this);input.setHint("New task");input.setTextColor(INK);
         input.setHintTextColor(MUTED);input.setBackground(null);input.setSingleLine();
         input.setPadding(dp(12),0,dp(6),0);input.setTextSize(17);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setOnEditorActionListener((v,a,e)->{if(a==6){add();return true;}return false;});
         if(state!=null)input.setText(state.getString("draft",""));
         stretch(bar,input);
-        bar.addView(button("＋","Добавить",VIOLET,WHITE,this::add),dp(48),dp(48));
+        bar.addView(button("＋","Add task",VIOLET,WHITE,this::add),dp(48),dp(48));
         root.addView(bar);setContentView(root);render();
     }
     protected void onSaveInstanceState(Bundle b){
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void add(){
         String s=input.getText().toString().trim();
-        if(s.isEmpty()){toast("Введите или продиктуйте дело");return;}
+        if(s.isEmpty()){toast("Type or dictate a task");return;}
         tasks.add(0,new Task(s,false));input.setText("");save();scroll.scrollTo(0,0);
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
     }
@@ -124,31 +124,31 @@ public class MainActivity extends Activity {
         list.removeAllViews();track.removeAllViews();
         int done=0,n=tasks.size();
         for(Task t:tasks)if(t.done)done++;
-        headline.setText(n==0?"Начнём с малого":done==n?"Всё сделано!":"Выполнено");
+        headline.setText(n==0?"Ready to start?":done==n?"All done!":"Completed");
         count.setText(done+" / "+n);
         track.setWeightSum(Math.max(n,1));
         View fill=new View(this);fill.setBackground(shape(LIME,6));
         track.addView(fill,new LinearLayout.LayoutParams(0,-1,done));
         if(n==0){
             gap(list,44);
-            TextView tip=label("Пока дел нет\nВведите задачу или нажмите\nна микрофон внизу",17,MUTED,false);
+            TextView tip=label("No tasks yet\nType a task or tap the microphone\nto get started",17,MUTED,false);
             tip.setGravity(Gravity.CENTER);tip.setLineSpacing(dp(4),1);list.addView(tip,-1,-2);
         }
         for(boolean complete:new boolean[]{false,true}){
             if((complete?done:n-done)==0)continue;
-            gap(list,14);list.addView(label(complete?"Готово":"В планах",18,INK,true));
+            gap(list,14);list.addView(label(complete?"Done":"To do",18,INK,true));
             for(Task t:tasks)if(t.done==complete){
                 gap(list,10);
                 LinearLayout row=box(false);row.setBackground(shape(WHITE,20));
                 row.setPadding(dp(4),dp(8),dp(4),dp(8));
-                TextView check=button(t.done?"✓":"○",t.done?"Вернуть в планы":"Выполнить",0,VIOLET,()->{t.done=!t.done;save();});
+                TextView check=button(t.done?"✓":"○",t.done?"Mark incomplete":"Mark complete",0,VIOLET,()->{t.done=!t.done;save();});
                 row.addView(check,dp(48),dp(48));
                 TextView title=label(t.title,17,t.done?MUTED:INK,false);
                 if(t.done)title.setPaintFlags(title.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
                 title.setOnClickListener(v->check.performClick());stretch(row,title);
-                row.addView(button("×","Удалить",0,MUTED,()->new AlertDialog.Builder(this)
-                    .setTitle("Удалить дело?").setMessage(t.title).setNegativeButton("Отмена",null)
-                    .setPositiveButton("Удалить",(d,i)->{tasks.remove(t);save();}).show()),dp(48),dp(48));
+                row.addView(button("×","Delete",0,MUTED,()->new AlertDialog.Builder(this)
+                    .setTitle("Delete task?").setMessage(t.title).setNegativeButton("Cancel",null)
+                    .setPositiveButton("Delete",(d,i)->{tasks.remove(t);save();}).show()),dp(48),dp(48));
                 list.addView(row);
             }
         }
@@ -156,16 +156,16 @@ public class MainActivity extends Activity {
     void voice(){
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT,"Какое дело добавить?");
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT,"What would you like to do?");
         try{startActivityForResult(i,7);}
-        catch(ActivityNotFoundException|SecurityException e){toast("Голосовой ввод недоступен. Введите дело вручную.");}
+        catch(ActivityNotFoundException|SecurityException e){toast("Voice input unavailable. Type your task instead.");}
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request!=7||result!=RESULT_OK||data==null)return;
         ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if(words==null||words.isEmpty()){toast("Попробуйте ещё раз");return;}
+        if(words==null||words.isEmpty()){toast("Please try again");return;}
         if(input.length()>0)input.append(" ");
         input.append(words.get(0));input.setSelection(input.length());
     }

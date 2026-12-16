@@ -28,11 +28,11 @@ jobs:
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
           echo "$STORE" | base64 -d > "$RUNNER_TEMP/sign.p12"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/sign.p12" --ks-type PKCS12 --ks-pass env:PASS --out Moya.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$tools/apksigner" verify --verbose --print-certs Moya.apk
-          sha256sum Moya.apk > SHA256SUMS
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/sign.p12" --ks-type PKCS12 --ks-pass env:PASS --out MyTasks.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs MyTasks.apk
+          sha256sum MyTasks.apk > SHA256SUMS
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.$GITHUB_RUN_NUMBER" Moya.apk SHA256SUMS --target "$GITHUB_SHA" --title "Мои дела · 1.0.$GITHUB_RUN_NUMBER" --notes "Android 8.0+. Скачайте Moya.apk."
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" MyTasks.apk SHA256SUMS --target "$GITHUB_SHA" --title "My Tasks 1.0.$GITHUB_RUN_NUMBER" --notes "Download MyTasks.apk for Android 8.0 or later."
