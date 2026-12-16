@@ -1,0 +1,38 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:assembleRelease
+      - name: Sign and verify APK
+        env:
+          STORE: ${{ secrets.SIGN_STORE }}
+          PASS: ${{ secrets.SIGN_PASS }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          echo "$STORE" | base64 -d > "$RUNNER_TEMP/sign.p12"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/sign.p12" --ks-type PKCS12 --ks-pass env:PASS --out Moya.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs Moya.apk
+          sha256sum Moya.apk > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" Moya.apk SHA256SUMS --target "$GITHUB_SHA" --title "Мои дела · 1.0.$GITHUB_RUN_NUMBER" --notes "Android 8.0+. Скачайте Moya.apk."
